@@ -1,0 +1,325 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>家族旅行のしおり</title>
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans JP', sans-serif; }
+  </style>
+</head>
+<body class="bg-stone-50 text-stone-800 min-h-screen pb-12">
+
+  <header class="bg-emerald-700 text-white py-6 px-4 text-center shadow-md relative">
+    <h1 class="text-xl font-bold tracking-wider" id="shiori-title">家族旅行のしおり</h1>
+    <p class="text-xs text-emerald-100 mt-1">みんなのスケジュール共有サイト</p>
+    <button onclick="toggleAdminView()" class="absolute right-4 top-1/2 -translate-y-1/2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs px-3 py-1.5 rounded-full transition shadow">
+      予定を編集
+    </button>
+  </header>
+
+  <main class="max-w-md mx-auto px-4 mt-6">
+
+    <div id="user-view">
+      <div class="flex justify-center space-x-2 bg-stone-200/60 p-1 rounded-xl mb-6 shadow-inner" id="tab-container"></div>
+
+      <div id="timeline" class="space-y-6 relative before:absolute before:top-2 before:bottom-2 before:left-[19px] before:w-0.5 before:bg-stone-300">
+        <p class="text-center text-stone-500 py-8">スケジュールがまだありません。「予定を編集」から作成してください。</p>
+      </div>
+    </div>
+
+    <div id="admin-view" class="hidden bg-white p-5 rounded-2xl shadow-md border border-stone-200">
+      <div class="flex justify-between items-center mb-4 pb-2 border-b border-stone-100">
+        <h2 class="text-base font-bold text-stone-700">スケジュールの管理</h2>
+        <button onclick="closeAdminView()" class="text-xs text-stone-400 hover:text-stone-600">閉じる</button>
+      </div>
+
+      <div class="mb-5 bg-stone-50 p-3 rounded-xl border border-stone-100">
+        <label class="block text-xs font-bold text-stone-600 mb-1">しおりのタイトル</label>
+        <input type="text" id="form-shiori-title" value="家族旅行のしおり" class="w-full text-sm p-2 border border-stone-300 rounded-lg focus:outline-emerald-600">
+      </div>
+
+      <div class="mb-6">
+        <label class="block text-xs font-bold text-stone-600 mb-2">登録済みの予定（タップで削除）</label>
+        <div id="admin-list" class="space-y-2 max-h-48 overflow-y-auto pr-1">
+          </div>
+      </div>
+
+      <form id="schedule-form" class="space-y-4 pt-4 border-t border-stone-100" onsubmit="addSchedule(event)">
+        <h3 class="text-xs font-bold text-emerald-700 uppercase tracking-wider">✨ 新しい予定を追加</h3>
+        
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">日程</label>
+            <select id="form-day" class="w-full text-sm p-2.5 border border-stone-300 rounded-lg bg-white">
+              <option value="1">1日目</option>
+              <option value="2">2日目</option>
+              <option value="3">3日目</option>
+              <option value="4">4日目</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-stone-600 mb-1">時間（例: 10:00）</label>
+            <input type="text" id="form-time" required placeholder="10:00頃 など" class="w-full text-sm p-2.5 border border-stone-300 rounded-lg focus:outline-emerald-600">
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">タイトル・場所</label>
+          <input type="text" id="form-title" required placeholder="○○駅集合、ランチなど" class="w-full text-sm p-2.5 border border-stone-300 rounded-lg focus:outline-emerald-600">
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">移動手段・アイコン</label>
+          <select id="form-icon" class="w-full text-sm p-2.5 border border-stone-300 rounded-lg bg-white">
+            <option value="🚶">🚶 徒歩</option>
+            <option value="🚃">🚃 電車</option>
+            <option value="🚗">🚗 車 / タクシー</option>
+            <option value="✈️">✈️ 飛行機</option>
+            <option value="🍽️">🍽️ 食事</option>
+            <option value="🏨">🏨 ホテル・宿泊</option>
+            <option value="✨">✨ 観光・その他</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">メモ・詳細（任意）</label>
+          <textarea id="form-memo" rows="2" placeholder="改札を出たところで待ってるよ、など" class="w-full text-sm p-2.5 border border-stone-300 rounded-lg focus:outline-emerald-600"></textarea>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-stone-600 mb-1">Googleマップ等 URL（任意）</label>
+          <input type="url" id="form-map" placeholder="https://maps.google.com/..." class="w-full text-sm p-2.5 border border-stone-300 rounded-lg focus:outline-emerald-600">
+        </div>
+
+        <button type="submit" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white text-sm font-bold py-2.5 rounded-lg transition shadow">
+          リストに追加する
+        </button>
+      </form>
+
+      <div class="mt-6 pt-5 border-t-2 border-dashed border-stone-200">
+        <button onclick="generateShareUrl()" class="w-full bg-stone-800 hover:bg-stone-700 text-white text-sm font-bold py-3 rounded-lg transition shadow flex items-center justify-center space-x-2">
+          <span>🔗 共有用URLをコピーする</span>
+        </button>
+        <p class="text-[11px] text-stone-500 mt-2 text-center">※追加・削除した後は、必ずこのボタンを押して新しいURLをご両親に共有してください。</p>
+      </div>
+    </div>
+
+  </main>
+
+  <script>
+    let currentData = {
+      title: "家族旅行のしおり",
+      schedules: []
+    };
+    let currentTabDay = 1;
+
+    // 起動時にURLからデータを読み込む
+    window.addEventListener('DOMContentLoaded', () => {
+      loadDataFromUrl();
+      initApp();
+    });
+
+    // URLのパラメータからデータをデコードして読み込む
+    function loadDataFromUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const encodedData = params.get('p');
+      if (encodedData) {
+        try {
+          // Base64とUTF-8のデコード
+          const decodedJson = decodeURIComponent(escape(atob(encodedData)));
+          currentData = JSON.parse(decodedJson);
+          if (!currentData.schedules) currentData.schedules = [];
+          document.getElementById('form-shiori-title').value = currentData.title || "家族旅行のしおり";
+          document.getElementById('shiori-title').textContent = currentData.title || "家族旅行のしおり";
+        } catch (e) {
+          console.error("データの読み込みに失敗しました", e);
+        }
+      }
+    }
+
+    function initApp() {
+      // 最大日数を計算（最低3日分はタブを作る）
+      let maxDay = 3;
+      currentData.schedules.forEach(item => {
+        if (parseInt(item.day) > maxDay) maxDay = parseInt(item.day);
+      });
+
+      renderTabs(maxDay);
+      renderTimeline();
+      renderAdminList();
+    }
+
+    // タブの描画
+    function renderTabs(maxDay) {
+      const container = document.getElementById('tab-container');
+      container.innerHTML = "";
+      for (let i = 1; i <= maxDay; i++) {
+        const btn = document.createElement('button');
+        btn.textContent = `${i}日目`;
+        btn.className = `flex-1 py-2 text-sm font-bold rounded-lg transition-all duration-200 ${currentTabDay === i ? 'bg-white text-emerald-800 shadow-sm' : 'text-stone-500 hover:text-stone-700'}`;
+        btn.onclick = () => {
+          currentTabDay = i;
+          renderTabs(maxDay);
+          renderTimeline();
+        };
+        container.appendChild(btn);
+      }
+    }
+
+    // タイムライン（閲覧画面）の描画
+    function renderTimeline() {
+      const timeline = document.getElementById('timeline');
+      timeline.innerHTML = "";
+
+      const daySchedules = currentData.schedules
+        .filter(item => parseInt(item.day) === currentTabDay)
+        .sort((a, b) => a.time.localeCompare(b.time)); // 時間順に並び替え
+
+      if (daySchedules.length === 0) {
+        timeline.innerHTML = `<p class="text-center text-stone-400 py-12 text-sm">この日の予定はまだ登録されていません。</p>`;
+        return;
+      }
+
+      daySchedules.forEach(item => {
+        const card = document.createElement('div');
+        card.className = "flex items-start space-x-4 relative z-10";
+
+        const iconWrapper = document.createElement('div');
+        iconWrapper.className = "w-10 h-10 bg-white border-2 border-emerald-600 text-lg rounded-full flex items-center justify-center shadow-sm shrink-0";
+        iconWrapper.textContent = item.icon || "✨";
+
+        const contentCard = document.createElement('div');
+        contentCard.className = "flex-1 bg-white p-4 rounded-xl shadow-xs border border-stone-200/80";
+
+        const timeText = document.createElement('span');
+        timeText.className = "inline-block text-xs font-bold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md mb-1.5";
+        timeText.textContent = item.time;
+
+        const titleText = document.createElement('h3');
+        titleText.className = "text-base font-bold text-stone-800 tracking-wide";
+        titleText.textContent = item.title;
+
+        contentCard.appendChild(timeText);
+        contentCard.appendChild(titleText);
+
+        if (item.memo) {
+          const memoText = document.createElement('p');
+          memoText.className = "text-sm text-stone-600 mt-2 whitespace-pre-wrap bg-stone-50 p-2 rounded-lg border border-stone-100";
+          memoText.textContent = item.memo;
+          contentCard.appendChild(memoText);
+        }
+
+        if (item.mapUrl) {
+          const mapLink = document.createElement('a');
+          mapLink.href = item.mapUrl;
+          mapLink.target = "_blank";
+          mapLink.className = "inline-flex items-center text-xs font-medium text-emerald-700 hover:text-emerald-600 mt-3 bg-emerald-50/50 hover:bg-emerald-50 px-2.5 py-1.5 rounded-md border border-emerald-100 transition";
+          mapLink.innerHTML = `🗺️ 地図を見る <span class="text-[10px] ml-1">↗</span>`;
+          contentCard.appendChild(mapLink);
+        }
+
+        card.appendChild(iconWrapper);
+        card.appendChild(contentCard);
+        timeline.appendChild(card);
+      });
+    }
+
+    // 管理画面内の予定リスト（削除用）の描画
+    function renderAdminList() {
+      const container = document.getElementById('admin-list');
+      container.innerHTML = "";
+
+      if (currentData.schedules.length === 0) {
+        container.innerHTML = `<p class="text-xs text-stone-400 py-2">予定がありません</p>`;
+        return;
+      }
+
+      // 日付と時間でソートして表示
+      const sorted = [...currentData.schedules].sort((a,b) => a.day - b.day || a.time.localeCompare(b.time));
+
+      sorted.forEach(item => {
+        const div = document.createElement('div');
+        div.className = "flex justify-between items-center bg-stone-50 hover:bg-red-50 p-2 rounded-lg border border-stone-200 cursor-pointer transition text-xs group text-left";
+        div.onclick = () => deleteSchedule(item.id);
+        div.innerHTML = `
+          <span class="text-stone-700 font-medium">${item.day}日目 ${item.time} - <strong>${item.title}</strong></span>
+          <span class="text-stone-400 group-hover:text-red-600 text-[10px] font-bold">❌ 削除</span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // 予定の追加
+    function addSchedule(e) {
+      e.preventDefault();
+      
+      const newSchedule = {
+        id: Date.now().toString(), // 削除用のランダムID
+        day: document.getElementById('form-day').value,
+        time: document.getElementById('form-time').value,
+        title: document.getElementById('form-title').value,
+        icon: document.getElementById('form-icon').value,
+        memo: document.getElementById('form-memo').value,
+        mapUrl: document.getElementById('form-map').value
+      };
+
+      currentData.schedules.push(newSchedule);
+      currentData.title = document.getElementById('form-shiori-title').value;
+
+      // フォームを一部リセット（次の入力が楽なように時間は残すなど調整可）
+      document.getElementById('form-title').value = "";
+      document.getElementById('form-memo').value = "";
+      document.getElementById('form-map').value = "";
+
+      initApp();
+    }
+
+    // 予定の削除
+    function deleteSchedule(id) {
+      currentData.schedules = currentData.schedules.filter(item => item.id !== id);
+      initApp();
+    }
+
+    // 🔗 共有用URLの生成とコピー
+    function generateShareUrl() {
+      // タイトルを最新の状態に更新
+      currentData.title = document.getElementById('form-shiori-title').value;
+
+      // JSONをUTF-8を維持したままBase64エンコード
+      const jsonStr = JSON.stringify(currentData);
+      const encodedData = btoa(unescape(encodeURIComponent(jsonStr)));
+
+      // ベースとなるURL（?以降をカットして再構築）
+      const baseUrl = window.location.origin + window.location.pathname;
+      const shareUrl = `${baseUrl}?p=${encodedData}`;
+
+      // クリップボードにコピー
+      navigator.clipboard.writeText(shareUrl).then(() => {
+        alert("共有用のURLをコピーしました！\nこのURLをご両親にLINE等で送ってください。");
+        // 自身のURLパラメータも更新して、ブラウザのリロード対策をする
+        window.history.replaceState(null, '', shareUrl);
+        document.getElementById('shiori-title').textContent = currentData.title;
+      }).catch(err => {
+        console.error("コピー失敗", err);
+        alert("URLのコピーに失敗しました。ブラウザのブラウザのアドレスバーから直接コピーしてください。");
+      });
+    }
+
+    // 画面切り替え制御
+    function toggleAdminView() {
+      document.getElementById('user-view').classList.add('hidden');
+      document.getElementById('admin-view').classList.remove('hidden');
+    }
+
+    function closeAdminView() {
+      document.getElementById('admin-view').classList.add('hidden');
+      document.getElementById('user-view').classList.remove('hidden');
+    }
+  </script>
+</body>
+</html>
